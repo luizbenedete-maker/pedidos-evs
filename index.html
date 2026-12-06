@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Espaço Vida Saudável - Pedidos</title>
+  <style>
+    :root { --primary: #2e7d32; --primary-dark: #1b5e20; --bg: #f4f7f4; --card: #ffffff; --text: #1f2937; --muted: #6b7280; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+    header { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; padding: 18px 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    .container { max-width: 540px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 1rem; margin-bottom: 12px; background: #fff; }
+    button { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-bill { background: #111827; color: #fff; margin-top: 10px; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .tab { padding: 8px 14px; border-radius: 20px; background: #e5e7eb; font-size: 0.85rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .tab.active { background: var(--primary); color: #fff; }
+    .prod-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f3f4f6; padding: 12px 0; }
+    .prod-item:last-child { border-bottom: none; }
+    .prod-info h4 { margin: 0 0 4px; font-size: 1rem; }
+    .prod-info p { margin: 0 0 4px; font-size: 0.8rem; color: var(--muted); }
+    .prod-price { font-weight: 700; color: var(--primary); font-size: 0.95rem; }
+    .qty-box { display: flex; align-items: center; gap: 8px; }
+    .qty-btn { width: 34px; height: 34px; border-radius: 50%; background: #e8f5e9; color: var(--primary); font-size: 1.2rem; padding: 0; }
+    .cart-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 12px 16px; box-shadow: 0 -3px 12px rgba(0,0,0,0.1); display: flex; justify-content: center; }
+    .cart-bar-inner { width: 100%; max-width: 540px; }
+    .hidden { display: none !important; }
+    .client-banner { display: flex; justify-content: space-between; align-items: center; background: #e8f5e9; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
+    .link-btn { background: none; color: var(--primary); width: auto; padding: 4px 8px; font-size: 0.85rem; text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 id="storeName">Espaço Vida Saudável</h1>
+  <p>Faça seu pedido pelo celular</p>
+</header>
+
+<div class="container">
+  <div id="loginScreen" class="card">
+    <h3 style="margin-top:0;">Bem-vindo(a)!</h3>
+    <p style="font-size:0.9rem; color:var(--muted);">Informe seu nome e WhatsApp para identificar seus copos e sua comanda.</p>
+    <label>Seu Nome</label>
+    <input type="text" id="clientName" placeholder="Ex: Maria Silva" />
+    <label>Seu WhatsApp (com DDD)</label>
+    <input type="tel" id="clientPhone" placeholder="Ex: 19999998888" />
+    <button class="btn-primary" onclick="entrar()">Acessar Cardápio</button>
+  </div>
+
+  <div id="appScreen" class="hidden">
+    <div class="client-banner">
+      <div>
+        <strong id="displayClient"></strong><br/>
+        <small id="displayPhone" style="color:var(--muted);"></small>
+      </div>
+      <button class="link-btn" onclick="trocarCliente()">Trocar</button>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" id="navMenu" onclick="switchView('menu')">Fazer Pedido</div>
+      <div class="tab" id="navAccount" onclick="switchView('account')">Minha Conta</div>
+    </div>
+
+    <div id="viewMenu">
+      <div class="tabs" id="catTabs"></div>
+      <div class="card" id="menuList">Carregando cardápio...</div>
+      <div class="card">
+        <label>Observação do Pedido (Opcional)</label>
+        <input type="text" id="orderObs" placeholder="Ex: Chá quente, Shake bem cremoso, sem calda..." />
+      </div>
+    </div>
+
+    <div id="viewAccount" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">Consumo em Aberto</h3>
+        <div id="openOrdersList">Carregando consumo...</div>
+        <hr style="border:0; border-top:1px solid #eee; margin:14px 0;" />
+        <div style="display:flex; justify-content:space-between; font-size:1.15rem; font-weight:700;">
+          <span>Total:</span>
+          <span id="accountTotal">R$ 0,00</span>
+        </div>
+        <div id="billControls" style="margin-top:16px;">
+          <label>Como prefere pagar?</label>
+          <select id="paymentMethod">
+            <option value="Pix">Pix (Imprimir QR Code no Cupom)</option>
+            <option value="Cartão de Crédito">Cartão de Crédito</option>
+            <option value="Cartão de Débito">Cartão de Débito</option>
+            <option value="Dinheiro">Dinheiro</option>
+          </select>
+          <button class="btn-bill" id="btnRequestBill" onclick="pedirConta()">Pedir a Conta (Imprimir no Caixa)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cart-bar hidden" id="cartBar">
+  <div class="cart-bar-inner">
+    <button class="btn-primary" id="btnSendOrder" onclick="enviarPedido()">
+      Enviar Pedido (<span id="cartCount">0</span> itens - <span id="cartTotal">R$ 0,00</span>)
+    </button>
+  </div>
+</div>
+
+<script>
+  // COLE AQUI A SUA URL DO APPS SCRIPT (termina com /exec)
+  const API_URL = "https://script.google.com/macros/s/AKfycbxqoGioJL32B08VTpOmc4QOoBahaL3R56FRNZZJ6IcxHR2t4O7Y15_yicqE1h5GKJUb/exec";
+
+  let menuData = [];
+  let cart = {};
+  let currentCategory = "Todos";
+  let client = {
+    nome: localStorage.getItem("evs_nome") || "",
+    telefone: localStorage.getItem("evs_telefone") || ""
+  };
+
+  function jsonpRequest(params) {
+    return new Promise((resolve, reject) => {
+      if (!API_URL || API_URL.includes("COLE_AQUI")) {
+        reject(new Error("URL do Apps Script não configurada no index.html."));
+        return;
+      }
+      const cbName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+      const script = document.createElement("script");
+      const timeout = setTimeout(() => {
+        delete window[cbName];
+        script.remove();
+        reject(new Error("Tempo esgotado. Verifique se o Apps Script está como 'Qualquer pessoa'."));
+      }, 12000);
+
+      window[cbName] = (data) => {
+        clearTimeout(timeout);
+        delete window[cbName];
+        script.remove();
+        resolve(data);
+      };
+
+      const query = new URLSearchParams({ ...params, callback: cbName }).toString();
+      script.src = `${API_URL}?${query}`;
+      script.onerror = () => {
+        clearTimeout(timeout);
+        delete window[cbName];
+        script.remove();
+        reject(new Error("Falha ao acessar a URL. Verifique o link /exec e a permissão."));
+      };
+      document.body.appendChild(script);
+    });
+  }
+
+  window.onload = async () => {
+    if (client.nome && client.telefone) mostrarApp();
+    await carregarCardapio();
+  };
+
+  function entrar() {
+    const nome = document.getElementById("clientName").value.trim();
+    const telefone = document.getElementById("clientPhone").value.replace(/\D/g, "");
+    if (!nome || telefone.length < 10) {
+      alert("Por favor, digite seu nome e WhatsApp com DDD.");
+      return;
+    }
+    client = { nome, telefone };
+    localStorage.setItem("evs_nome", nome);
+    localStorage.setItem("evs_telefone", telefone);
+    mostrarApp();
+  }
+
+  function trocarCliente() {
+    localStorage.removeItem("evs_nome");
+    localStorage.removeItem("evs_telefone");
+    cart = {};
+    document.getElementById("appScreen").classList.add("hidden");
+    document.getElementById("cartBar").classList.add("hidden");
+    document.getElementById("loginScreen").classList.remove("hidden");
+  }
+
+  function mostrarApp() {
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.remove("hidden");
+    document.getElementById("displayClient").innerText = client.nome;
+    document.getElementById("displayPhone").innerText = "WhatsApp: " + client.telefone;
+    atualizarBarraCarrinho();
+  }
+
+  async function carregarCardapio() {
+    try {
+      const json = await jsonpRequest({ action: "getMenu" });
+      if (json.status === "ok") {
+        document.getElementById("storeName").innerText = json.estabelecimento;
+        menuData = json.menu;
+        renderCategorias();
+        renderMenu();
+      } else {
+        document.getElementById("menuList").innerText = "Erro retornado: " + (json.message || "desconhecido");
+      }
+    } catch (e) {
+      document.getElementById("menuList").innerHTML =
+        `<strong style="color:#b91c1c;">Erro ao carregar cardápio:</strong><br><small>${e.message}</small>`;
+    }
+  }
+
+  function renderCategorias() {
+    const cats = ["Todos", ...new Set(menuData.map(i => i.categoria))];
+    document.getElementById("catTabs").innerHTML = cats.map(c =>
+      `<div class="tab ${c === currentCategory ? 'active' : ''}" onclick="filtrarCat('${c}')">${c}</div>`
+    ).join("");
+  }
+
+  function filtrarCat(cat) {
+    currentCategory = cat;
+    renderCategorias();
+    renderMenu();
+  }
+
+  function renderMenu() {
+    const list = document.getElementById("menuList");
+    const filtrados = currentCategory === "Todos" ? menuData : menuData.filter(i => i.categoria === currentCategory);
+    list.innerHTML = filtrados.map(item => {
+      const qtd = cart[item.id] ? cart[item.id].quantidade : 0;
+      return `
+        <div class="prod-item">
+          <div class="prod-info">
+            <h4>${item.produto}</h4>
+            <p>${item.descricao || ''}</p>
+            <div class="prod-price">R$ ${item.preco.toFixed(2).replace('.', ',')}</div>
+          </div>
+          <div class="qty-box">
+            ${qtd > 0 ? `<button class="qty-btn" onclick="alterarQtd('${item.id}', -1)">-</button><strong>${qtd}</strong>` : ''}
+            <button class="qty-btn" onclick="alterarQtd('${item.id}', 1)">+</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function alterarQtd(id, delta) {
+    const prod = menuData.find(i => i.id === id);
+    if (!prod) return;
+    if (!cart[id]) cart[id] = { ...prod, quantidade: 0 };
+    cart[id].quantidade += delta;
+    if (cart[id].quantidade <= 0) delete cart[id];
+    renderMenu();
+    atualizarBarraCarrinho();
+  }
+
+  function atualizarBarraCarrinho() {
+    const itens = Object.values(cart);
+    const totalQtd = itens.reduce((acc, i) => acc + i.quantidade, 0);
+    const totalVal = itens.reduce((acc, i) => acc + (i.quantidade * i.preco), 0);
+
+    const btn = document.getElementById("btnSendOrder");
+    if (btn) {
+      btn.innerHTML = `Enviar Pedido (<span id="cartCount">${totalQtd}</span> itens - <span id="cartTotal">R$ ${totalVal.toFixed(2).replace('.', ',')}</span>)`;
+    }
+
+    const isMenuView = !document.getElementById("viewMenu").classList.contains("hidden");
+    document.getElementById("cartBar").classList.toggle("hidden", !(totalQtd > 0 && isMenuView));
+  }
+
+  async function enviarPedido() {
+    const itens = Object.values(cart).map(i => ({
+      categoria: i.categoria, produto: i.produto, preco: i.preco,
+      quantidade: i.quantidade, observacao: document.getElementById("orderObs").value.trim()
+    }));
+    if (itens.length === 0) return;
+
+    const btn = document.getElementById("btnSendOrder");
+    btn.disabled = true;
+    btn.innerText = "Enviando para preparo...";
+
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({ action: "createOrder", nome: client.nome, telefone: client.telefone, itens: itens })
+      });
+      alert("Pedido enviado! Suas etiquetas já estão saindo no balcão.");
+      cart = {};
+      document.getElementById("orderObs").value = "";
+      renderMenu();
+    } catch (e) {
+      alert("Falha de conexão ao enviar pedido: " + e.message);
+    } finally {
+      btn.disabled = false;
+      atualizarBarraCarrinho();
+    }
+  }
+
+  async function switchView(view) {
+    document.getElementById("navMenu").classList.toggle("active", view === "menu");
+    document.getElementById("navAccount").classList.toggle("active", view === "account");
+    document.getElementById("viewMenu").classList.toggle("hidden", view !== "menu");
+    document.getElementById("viewAccount").classList.toggle("hidden", view !== "account");
+    atualizarBarraCarrinho();
+    if (view === "account") await carregarContaAberta();
+  }
+
+  async function carregarContaAberta() {
+    const list = document.getElementById("openOrdersList");
+    list.innerHTML = "Buscando seus pedidos...";
+    try {
+      const json = await jsonpRequest({ action: "getOpenOrders", telefone: client.telefone });
+      if (json.itens && json.itens.length > 0) {
+        list.innerHTML = json.itens.map(i => `
+          <div class="prod-item">
+            <div><strong>${i.produto}</strong><br/><small style="color:var(--muted);">${i.observacao || i.categoria}</small></div>
+            <div><span>R$ ${i.subtotal.toFixed(2).replace('.', ',')}</span></div>
+          </div>
+        `).join("");
+        document.getElementById("accountTotal").innerText = "R$ " + json.total.toFixed(2).replace('.', ',');
+        document.getElementById("billControls").classList.remove("hidden");
+      } else {
+        list.innerHTML = "<p style='color:var(--muted);'>Você ainda não possui itens em aberto.</p>";
+        document.getElementById("accountTotal").innerText = "R$ 0,00";
+        document.getElementById("billControls").classList.add("hidden");
+      }
+    } catch (e) {
+      list.innerHTML = "Erro ao carregar conta: " + e.message;
+    }
+  }
+
+  async function pedirConta() {
+    const formaPagamento = document.getElementById("paymentMethod").value;
+    const btn = document.getElementById("btnRequestBill");
+    btn.disabled = true;
+    btn.innerText = "Imprimindo conta no caixa...";
+
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({ action: "requestBill", nome: client.nome, telefone: client.telefone, formaPagamento: formaPagamento })
+      });
+      alert("Conta solicitada! Seu recibo está sendo impresso no caixa.");
+      setTimeout(carregarContaAberta, 1500);
+    } catch (e) {
+      alert("Erro ao solicitar conta: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "Pedir a Conta (Imprimir no Caixa)";
+    }
+  }
+</script>
+</body>
+</html>
